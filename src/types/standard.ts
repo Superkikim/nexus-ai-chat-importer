@@ -120,6 +120,9 @@ export const URL_GENERATORS: Record<string, UrlGenerator> = {
     grok: {
         generateChatUrl: PROVIDER_URLS.GROK.CHAT,
     },
+    deepseek: {
+        generateChatUrl: PROVIDER_URLS.DEEPSEEK.CHAT,
+    },
 };
 
 /**

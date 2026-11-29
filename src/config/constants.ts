@@ -85,6 +85,10 @@ export const PROVIDER_URLS = {
         BASE: "https://www.perplexity.ai",
         CHAT: (id: string) => `https://www.perplexity.ai/search/${id}`,
     },
+    DEEPSEEK: {
+        BASE: "https://chat.deepseek.com",
+        CHAT: (id: string) => `https://chat.deepseek.com/a/chat/s/${id}`,
+    },
     GROK: {
         BASE: "https://grok.com",
         CHAT: (id: string) => `https://grok.com/c/${id}`,
@@ -101,6 +105,7 @@ export const PROVIDERS = {
     VIBE: "vibe",
     PERPLEXITY: "perplexity",
     GROK: "grok",
+    DEEPSEEK: "deepseek",
 } as const;
 
 export type Provider = (typeof PROVIDERS)[keyof typeof PROVIDERS];

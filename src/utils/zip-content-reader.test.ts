@@ -48,6 +48,72 @@ class MemoryZipReader implements ZipArchiveReader {
 }
 
 describe("zip-content-reader", () => {
+    describe("DeepSeek", () => {
+        const session = (id: string) =>
+            JSON.stringify({
+                id,
+                title: "t",
+                current_message_id: null,
+                inserted_at: "2025-01-01T00:00:00.000Z",
+                updated_at: "2025-01-01T00:00:00.000Z",
+                messages: [],
+            });
+        const archive = (prefix: string) => ({
+            [`${prefix}manifest.json`]: '{"export_format_version":3}',
+            [`${prefix}user.json`]: "{}",
+            [`${prefix}chat_session_index.json`]: "[]",
+            [`${prefix}chat_sessions/s-2.json`]: session("s-2"),
+            [`${prefix}chat_sessions/s-1.json`]: session("s-1"),
+            [`${prefix}chat_sessions/s-1_files/f_photo.png`]: "png",
+        });
+
+        it("classifies the export at the root or inside one folder", () => {
+            for (const prefix of ["", "deepseek_data-2025-01-01/"]) {
+                expect(
+                    classifyArchiveEntries(Object.keys(archive(prefix)))
+                        .provider
+                ).toBe("deepseek");
+            }
+        });
+
+        it("leaves other providers' classification unchanged", () => {
+            expect(
+                classifyArchiveEntries(["conversations.json"]).provider
+            ).toBe("chatgpt");
+            expect(
+                classifyArchiveEntries(["conversations.json", "users.json"])
+                    .provider
+            ).toBe("claude");
+            expect(
+                classifyArchiveEntries(["chat_sessions/x.json"]).provider
+            ).toBeUndefined();
+        });
+
+        it("reads one session per file, in both extraction paths, ignoring Finder noise", async () => {
+            const files = {
+                ...archive("deepseek_data-2025-01-01/"),
+                "__MACOSX/deepseek_data-2025-01-01/chat_sessions/._s-1.json":
+                    "\u0000\u0005binary",
+                "deepseek_data-2025-01-01/chat_sessions/._s-2.json":
+                    "\u0000\u0005binary",
+            };
+            const raw = await extractRawConversations(
+                new MemoryZipReader(files)
+            );
+            expect(
+                raw.conversations.map((c) => (c as { id: string }).id)
+            ).toEqual(["s-1", "s-2"]);
+
+            const streamed: string[] = [];
+            for await (const c of extractConversationsStream(
+                new MemoryZipReader(files)
+            )) {
+                streamed.push((c as { id: string }).id);
+            }
+            expect(streamed).toEqual(["s-1", "s-2"]);
+        });
+    });
+
     it("extracts numbered conversation files without loading attachments", async () => {
         const reader = new MemoryZipReader({
             "conversations-001.json": JSON.stringify([{ id: "c1" }]),
