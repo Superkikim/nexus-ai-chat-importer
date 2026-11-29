@@ -9,7 +9,7 @@ automatically.
 
 ## Scope
 
-- Providers: **ChatGPT, Claude, Mistral Vibe** only. Perplexity and Grok are not
+- Providers: **ChatGPT, Claude, Mistral Vibe** only. Perplexity, Grok and DeepSeek are not
   available in the CLI, and there is no auto-detection — you pass `--provider` explicitly.
 - No Select Specific, no conversation preview. It imports every new and updated
   conversation, like Import All.
@@ -79,5 +79,5 @@ These are current behaviours of the CLI — plan around them:
 
 The process exits non-zero when an import hits an error or a conversation fails.
 
-For anything interactive — choosing conversations, Perplexity, Grok, mobile — use the
+For anything interactive — choosing conversations, Perplexity, Grok, DeepSeek, mobile — use the
 plugin. See [Importing conversations](importing.md).

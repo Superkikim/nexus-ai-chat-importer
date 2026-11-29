@@ -14,7 +14,7 @@ import report. Everything runs locally in your vault.
 
 ## Supported providers
 
-**ChatGPT** · **Claude** · **Mistral Vibe** · **Perplexity** · **Grok**
+**ChatGPT** · **Claude** · **Mistral Vibe** · **Perplexity** · **Grok** · **DeepSeek**
 
 ## Features
 

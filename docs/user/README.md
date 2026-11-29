@@ -7,13 +7,14 @@ runs locally in your vault.
 
 ## Supported providers
 
-The plugin imports exports from exactly five providers:
+The plugin imports exports from exactly six providers:
 
 - **[ChatGPT](providers/chatgpt.md)** (OpenAI)
 - **[Claude](providers/claude.md)** (Anthropic)
 - **[Mistral Vibe](providers/mistral-vibe.md)** (formerly Le Chat)
 - **[Perplexity](providers/perplexity.md)**
 - **[Grok](providers/grok.md)** (xAI) — conversations and Imagine posts
+- **[DeepSeek](providers/deepseek.md)**
 
 ## Start here
 
