@@ -631,6 +631,11 @@ export class ConversationMetadataExtractor {
                     rawConversations,
                     "grok"
                 );
+            case "deepseek":
+                return this.extractMetadataThroughAdapter(
+                    rawConversations,
+                    "deepseek"
+                );
             default:
                 throw new Error(`Unsupported provider: ${provider}`);
         }

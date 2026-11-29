@@ -24,7 +24,8 @@ navigation.
   [Claude](user/providers/claude.md),
   [Mistral Vibe](user/providers/mistral-vibe.md),
   [Perplexity](user/providers/perplexity.md),
-  [Grok](user/providers/grok.md) — each covers only provider-specific
+  [Grok](user/providers/grok.md),
+  [DeepSeek](user/providers/deepseek.md) — each covers only provider-specific
   behaviour and links back to the common pages.
 
 ## Development — [`development/`](development/README.md)
@@ -44,8 +45,9 @@ UI](architecture/settings-ui.md), the [custom ID
 property](architecture/custom-id-property.md), and the observed export formats for
 [ChatGPT](architecture/providers/chatgpt-export-format.md),
 [Claude](architecture/providers/claude-export-format.md),
-[Perplexity](architecture/providers/perplexity-export-format.md) and
-[Grok](architecture/providers/grok-export-format.md).
+[Perplexity](architecture/providers/perplexity-export-format.md),
+[Grok](architecture/providers/grok-export-format.md) and
+[DeepSeek](architecture/providers/deepseek-export-format.md).
 
 ## Editorial rules
 

@@ -572,7 +572,8 @@
             "claude": "Claude",
             "vibe": "Mistral Vibe",
             "perplexity": "Perplexity",
-            "grok": "Grok"
+            "grok": "Grok",
+            "deepseek": "DeepSeek"
         }
     },
     "commands": {

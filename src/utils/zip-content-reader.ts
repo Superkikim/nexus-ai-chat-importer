@@ -12,7 +12,8 @@ export type SupportedArchiveProvider =
     | "claude"
     | "vibe"
     | "perplexity"
-    | "grok";
+    | "grok"
+    | "deepseek";
 
 export type ArchiveClassification =
     | {
@@ -104,6 +105,40 @@ export function findGrokBackendJsonFiles(fileNames: string[]): string[] {
     );
 }
 
+/**
+ * DeepSeek's export: `chat_session_index.json` beside a `chat_sessions/`
+ * folder holding one JSON file per conversation. The archive may wrap it in
+ * one folder, so files are found by their trailing path.
+ */
+export function findDeepSeekSessionFiles(fileNames: string[]): string[] {
+    const hasIndex = fileNames.some(
+        (name) =>
+            (name.split("/").pop() ?? name).toLowerCase() ===
+            "chat_session_index.json"
+    );
+    if (!hasIndex) return [];
+    // A Finder re-zip adds `__MACOSX/…/._<id>.json` resource forks, which
+    // match the pattern but are not JSON.
+    return fileNames.filter(
+        (name) =>
+            !isArchiveNoiseEntry(name) &&
+            !(name.split("/").pop() ?? name).startsWith("._") &&
+            /(?:^|\/)chat_sessions\/[^/]+\.json$/i.test(name)
+    );
+}
+
+/** Every DeepSeek session of the archive, one per file. */
+async function* streamDeepSeekSessions(
+    zip: ZipArchiveReader,
+    fileNames: string[]
+): AsyncGenerator<unknown> {
+    for (const fileName of findDeepSeekSessionFiles(fileNames).sort()) {
+        const entry = zip.get(fileName);
+        if (!entry) continue;
+        yield JSON.parse(await entry.readText());
+    }
+}
+
 /** Top-level arrays of a Grok payload that hold importable items. */
 const GROK_ITEM_ARRAYS = ["conversations", "media_posts"] as const;
 
@@ -142,10 +177,13 @@ export function classifyArchiveEntries(
         findPerplexityJsonFiles(fileNames).length > 0 ||
         findPerplexityOfficialJsonFiles(fileNames).length > 0;
     const hasGrokFiles = findGrokBackendJsonFiles(fileNames).length > 0;
+    const hasDeepSeekFiles = findDeepSeekSessionFiles(fileNames).length > 0;
     const nestedZipContainer = hasNestedZipContainerSignature(fileNames);
 
     const detectedProvider: SupportedArchiveProvider | undefined =
-        hasGrokFiles && !hasConversationsJson
+        hasDeepSeekFiles
+            ? "deepseek"
+            : hasGrokFiles && !hasConversationsJson
             ? "grok"
             : hasMistralVibeFiles && !hasConversationsJson
             ? "vibe"
@@ -488,6 +526,22 @@ export async function extractRawConversations(
 ): Promise<RawConversationExtractionResult> {
     const fileNames = await listFileNames(zip);
 
+    const deepseekFiles = findDeepSeekSessionFiles(fileNames);
+    if (deepseekFiles.length > 0) {
+        const sizes = new Map(
+            (await zip.listEntries()).map((e) => [e.path, e.size])
+        );
+        const conversations: unknown[] = [];
+        for await (const item of streamDeepSeekSessions(zip, fileNames)) {
+            conversations.push(item);
+        }
+        const uncompressedBytes = deepseekFiles.reduce(
+            (sum, name) => sum + (sizes.get(name) ?? 0),
+            0
+        );
+        return { conversations, uncompressedBytes };
+    }
+
     const grokFiles = findGrokBackendJsonFiles(fileNames).sort();
     if (grokFiles.length > 0) {
         const entrySizes = new Map(
@@ -597,7 +651,7 @@ export async function extractRawConversations(
     if (!conversationsFile) {
         throw new NexusAiChatImporterError(
             "Missing conversations.json",
-            "The ZIP file does not contain a conversations.json file, chat-{uuid}.json files, Perplexity thread JSON files, or a Grok prod-grok-backend.json file."
+            "The ZIP file does not contain a conversations.json file, chat-{uuid}.json files, Perplexity thread JSON files, a Grok prod-grok-backend.json file, or a DeepSeek chat_session_index.json file."
         );
     }
 
@@ -649,6 +703,21 @@ export async function* extractConversationsStream(
         entryCount: fileNames.length,
         durationMs: Date.now() - startedAt,
     });
+
+    if (findDeepSeekSessionFiles(fileNames).length > 0) {
+        streamLogger.debug("Using DeepSeek conversation stream");
+        let yieldedCount = 0;
+        for await (const item of streamDeepSeekSessions(zip, fileNames)) {
+            yieldedCount++;
+            yield item;
+            await yieldToEventLoopIfNeeded(yieldedCount);
+        }
+        streamLogger.debug("DeepSeek conversation stream complete", {
+            yieldedCount,
+            durationMs: Date.now() - startedAt,
+        });
+        return;
+    }
 
     const grokFiles = findGrokBackendJsonFiles(fileNames).sort();
     if (grokFiles.length > 0) {
@@ -845,7 +914,7 @@ export async function* extractConversationsStream(
     if (!conversationsFile) {
         throw new NexusAiChatImporterError(
             "Missing conversations.json",
-            "The ZIP file does not contain a conversations.json file, chat-{uuid}.json files, Perplexity thread JSON files, or a Grok prod-grok-backend.json file."
+            "The ZIP file does not contain a conversations.json file, chat-{uuid}.json files, Perplexity thread JSON files, a Grok prod-grok-backend.json file, or a DeepSeek chat_session_index.json file."
         );
     }
 

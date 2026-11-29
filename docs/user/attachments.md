@@ -43,7 +43,8 @@ See the provider page for specifics:
 [Claude](providers/claude.md#attachments-and-artifacts) ·
 [Mistral Vibe](providers/mistral-vibe.md#attachments) ·
 [Perplexity](providers/perplexity.md#attachments) ·
-[Grok](providers/grok.md#attachments).
+[Grok](providers/grok.md#attachments) ·
+[DeepSeek](providers/deepseek.md#attachments).
 
 ## Recovering attachments later
 
